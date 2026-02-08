@@ -56,8 +56,10 @@ ipcMain.on('load-file', async (event) => {
   if (filePaths && filePaths.length > 0) {
     const content = fs.readFileSync(filePaths[0], 'utf-8'); // 파일 읽기
     // 읽은 내용을 렌더러(화면)로 전송
-    event.sender.send('file-loaded', content); 
+    event.sender.send('file-loaded', content);
+    console.log('파일을 불러왔습니다:', filePaths[0]);
   }
 });
+
 
 // 여기에 나중에 '녹음 시작/중지' IPC 핸들러를 추가할 예정입니다.

@@ -131,7 +131,7 @@ class BoardApp {
       }
     });
 
-    this.canvas.on('mouse:up', () => {
+    this.canvas.on('mouse:up', (opt: any) => {
       if (this.isPanning) {
         this.canvas.setViewportTransform(this.canvas.viewportTransform);
         this.isPanning = false;
@@ -196,6 +196,11 @@ const penBtn = document.getElementById('penBtn') as HTMLButtonElement;
 const eraserBtn = document.getElementById('eraserBtn') as HTMLButtonElement;
 const handBtn = document.getElementById('handBtn') as HTMLButtonElement;
 const clearBtn = document.getElementById('clearBtn') as HTMLButtonElement;
+
+const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
+const loadBtn = document.getElementById('loadBtn') as HTMLButtonElement;
+
+
 const recBtn = document.getElementById('recBtn') as HTMLButtonElement;
 
 // 버튼 이벤트 연결
@@ -204,6 +209,39 @@ penBtn.onclick = () => { app.setMode('pen'); setActive(penBtn); };
 eraserBtn.onclick = () => { app.setMode('eraser'); setActive(eraserBtn); };
 handBtn.onclick = () => { app.setMode('pan'); setActive(handBtn); };
 clearBtn.onclick = () => { if(confirm('모두 지우고 위치를 초기화할까요?')) app.clear(); };
+
+saveBtn.onclick = () => {
+    // 캔버스 내용을 JSON 객체로 변환 후 문자열로 직렬화
+    const json = JSON.stringify(app.canvas.toJSON());
+    // 메인 프로세스로 전송
+    ipcRenderer.send('save-file', json);
+};
+
+loadBtn.onclick = () => {
+    // 메인 프로세스에 "파일 열어줘" 요청
+    ipcRenderer.send('load-file');
+};
+
+ipcRenderer.on('file-loaded', async (event: any, content: string) => {
+    try {
+        // 기존 캔버스 내용 비우기 (선택 사항)
+        app.clear(); 
+
+        // JSON 문자열을 객체로 변환
+        const jsonData = JSON.parse(content);
+
+        // ✨ Fabric 캔버스에 데이터 로드 (v6 이상은 비동기)
+        await app.canvas.loadFromJSON(jsonData);
+
+        // 캔버스 다시 그리기 및 좌표 보정
+        app.canvas.renderAll();
+        
+        console.log('캔버스 데이터를 성공적으로 불러왔습니다.');
+    } catch (error) {
+        console.error('파일을 불러오는 중 오류가 발생했습니다:', error);
+        alert('올바른 파일 형식이 아닙니다.');
+    }
+});
 
 let isRecording = false;
 recBtn.onclick = () => {
