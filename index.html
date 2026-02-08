@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Voice Pen Board</title>
+    <style>
+        /* 1. 화면 전체를 쓰도록 설정 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* 스크롤바 제거 */
+            background-color: #f0f0f0;
+        }
+
+        /* 2. 캔버스를 절대 위치로 화면 가득 채움 */
+        .canvas-container {
+            position: absolute !important;
+            top: 0;
+            left: 0;
+            width: 100% !important;
+            height: 100% !important;
+            z-index: 1; /* 제일 뒤에 배치 */
+        }
+        
+        /* Fabric이 만드는 내부 canvas 요소도 강제 크기 지정 */
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 3. 컨트롤 패널을 화면 위에 띄움 (Floating) */
+        #controls { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            z-index: 100; /* 캔버스보다 위에 배치 */
+            
+            display: flex; 
+            gap: 10px; 
+            padding: 10px 15px;
+            background: rgba(255,255,255,0.9); /* 반투명 배경 */
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        button { 
+            padding: 8px 16px; 
+            border: 1px solid #ddd; 
+            background: white; 
+            cursor: pointer; 
+            border-radius: 6px; 
+            font-weight: bold;
+        }
+        button.active { background: #333; color: white; }
+    </style>
+</head>
+<body>
+  <div id="controls">
+    	<button id="saveBtn">💾 저장</button>
+        <button id="penBtn" class="active">✏️ 펜</button>
+        <button id="eraserBtn">🧽 지우개</button>
+        <button id="clearBtn">🗑️ 비우기</button>
+        <button id="loadBtn">📂 열기</button>
+        <button id="recBtn">🎙️ 녹음</button>
+    </div>
+    
+    <canvas id="c"></canvas>
+
+    <script type="module" src="./dist/renderer.js"></script>
+</body>
+</html>

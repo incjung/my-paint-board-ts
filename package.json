@@ -1,0 +1,29 @@
+{
+    "name": "my-board-ts",
+    "module": "index.ts",
+    "type": "module",
+    "private": true,
+    "main": "src/main.ts",
+    "scripts": {
+	"build:main": "bun build ./src/main.ts --outfile ./dist/main.js --target node --external electron",
+	"build:renderer": "bun build ./src/renderer.ts --outdir ./dist --target browser --external electron",
+	"build": "bun run build:main && bun run build:renderer",
+	"start": "bun run build && electron dist/main.js"
+    },    
+    "devDependencies": {
+        "@types/bun": "latest",
+        "@types/node": "^20.x",
+        "electron-builder": "^26.7.0",
+        "tsx": "^4.x",
+        "typescript": "^5.x"
+    },
+    "peerDependencies": {
+        "typescript": "^5.9.3"
+    },
+    "dependencies": {
+        "electron": "^40.2.1",
+        "fabric": "^7.1.0",
+        "fabric-eraser-brush": "^1.0.1",
+        "node-record-lpcm16": "^1.0.1"
+    }
+}
