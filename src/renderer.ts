@@ -94,6 +94,33 @@ class BoardApp {
           this.canvas.requestRenderAll();
         }
       }
+
+      // Ctrl + Plus/Minus 줌 기능 추가
+      if (e.ctrlKey) {
+        // 브라우저의 기본 줌 기능 방지 (글자 크기가 커지는 것 방지)
+        if (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '_') {
+          e.preventDefault();
+        }
+
+        let zoom = this.canvas.getZoom();
+        const zoomStep = 1.1; // 한 번 누를 때마다 10%씩 변화
+
+        if (e.key === '=' || e.key === '+') {
+          // 줌 인 (Zoom In)
+          zoom *= zoomStep;
+        } else if (e.key === '-' || e.key === '_') {
+          // 줌 아웃 (Zoom Out)
+          zoom /= zoomStep;
+        }
+
+        // 줌 제한 적용 (0.1배 ~ 20배)
+        if (zoom > 20) zoom = 20;
+        if (zoom < 0.1) zoom = 0.1;
+
+        // 화면 중심을 기준으로 줌 (또는 현재 뷰포트 중심)
+        const center = this.canvas.getVpCenter();
+        this.canvas.zoomToPoint({ x: center.x, y: center.y }, zoom);
+      }
     });
     // 2. Alt 키를 떼면 -> 원래 모드로 복구
     window.addEventListener('keyup', (e) => {
