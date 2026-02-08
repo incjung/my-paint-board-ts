@@ -23,9 +23,20 @@ class BoardApp {
       width: window.innerWidth,
       height: window.innerHeight,
       backgroundColor: 'white',
-      selection: false
+      selection: false,
+      // ✨ 와콤/스타일러스 펜 최적화 옵션
+      enableRetinaScaling: true,      // 고해상도 타블렛 대응
+      fireMiddleClick: true,          // 중간 클릭 활성화
+      stopContextMenu: true,
     });
 
+    if (this.penBrush) {
+    // decimate는 점들 사이의 거리를 계산해 단순화하는 값입니다. 
+    // 이 값이 높으면 작은 원이 각지거나 무시될 수 있습니다. 0으로 설정해 모든 입력을 받습니다.
+      this.penBrush.decimate = 0; 
+    }
+    
+    
     // 2. 리사이즈 시 setDimensions 사용 (매우 중요!)
     // 생성자 안에서 한 번 더 확실하게 호출
     this.canvas.setDimensions({

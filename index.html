@@ -18,6 +18,9 @@
             display: block; /* 인라인 여백 제거 */
             width: 100vw;
             height: 100vh;
+	    /* 펜과 터치 입력이 브라우저 기본 동작(스크롤 등)을 수행하지 못하게 강제 */
+	    touch-action: none; 
+	    -webkit-user-select: none; /* 선택 방지 */
         }
         /* 2. 캔버스를 절대 위치로 화면 가득 채움 */
         .canvas-container {
