@@ -1,26 +1,36 @@
 // src/renderer.ts
-
-// 1. ✅ Fabric 라이브러리를 통째로 가져옵니다 (가장 안전한 방법)
 import * as fabric from 'fabric';
 
-// 2. Electron IPC (브라우저 안전 모드)
 const electron = (window as any).require('electron');
 const { ipcRenderer } = electron;
 
 class BoardApp {
-    // 타입은 any로 처리하여 버전 충돌 방지
     public canvas: any;
     private penBrush: any;
+    
+    // 패닝 상태 변수
+    private isPanning: boolean = false;
+    private lastPosX: number = 0;
+    private lastPosY: number = 0;
+    private currentMode: 'pen' | 'eraser' | 'pan' = 'pen';
 
-  constructor() {
+    constructor() {
         const canvasEl = document.getElementById('c') as HTMLCanvasElement;
         
-        // 1. 초기화 시 window 전체 크기 적용
+        // 1. 초기화 시 크기 지정
         this.canvas = new fabric.Canvas(canvasEl, {
             isDrawingMode: true,
-            width: window.innerWidth,   // 현재 창 너비
-            height: window.innerHeight, // 현재 창 높이
-            backgroundColor: 'white'
+            width: window.innerWidth,
+            height: window.innerHeight,
+            backgroundColor: 'white',
+            selection: false
+        });
+
+        // 2. 리사이즈 시 setDimensions 사용 (매우 중요!)
+        // 생성자 안에서 한 번 더 확실하게 호출
+        this.canvas.setDimensions({
+             width: window.innerWidth,
+             height: window.innerHeight
         });
 
         this.penBrush = new fabric.PencilBrush(this.canvas);
@@ -28,33 +38,19 @@ class BoardApp {
         this.penBrush.color = 'black';
         this.canvas.freeDrawingBrush = this.penBrush;
 
-        // 2. 창 크기가 바뀔 때마다 캔버스 크기도 같이 변경 (핵심!)
+        this.handleResize();
+        this.handleZoom();
+        this.handlePan();
+    }
+
+    // ✅ [수정 1] 리사이즈 로직 교체
+    private handleResize() {
         window.addEventListener('resize', () => {
+            // setWidth/Height 대신 setDimensions 사용
             this.canvas.setDimensions({
                 width: window.innerWidth,
                 height: window.innerHeight
             });
-            this.canvas.renderAll();
-        });
-
-        // 줌 기능
-        this.canvas.on('mouse:wheel', (opt: any) => {
-            const delta = opt.e.deltaY;
-            let zoom = this.canvas.getZoom();
-            zoom *= 0.999 ** delta;
-            if (zoom > 20) zoom = 20;
-            if (zoom < 0.1) zoom = 0.1;
-            this.canvas.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
-            opt.e.preventDefault();
-            opt.e.stopPropagation();
-        });
-    }
-
-    private handleResize() {
-        window.addEventListener('resize', () => {
-            // 이제 setWidth 함수가 정상적으로 존재할 것입니다.
-            this.canvas.setWidth(window.innerWidth);
-            this.canvas.setHeight(window.innerHeight);
             this.canvas.renderAll();
         });
     }
@@ -66,74 +62,98 @@ class BoardApp {
             zoom *= 0.999 ** delta;
             if (zoom > 20) zoom = 20;
             if (zoom < 0.1) zoom = 0.1;
-            
             this.canvas.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
             opt.e.preventDefault();
             opt.e.stopPropagation();
         });
     }
 
-    public setMode(mode: 'pen' | 'eraser') {
-        this.canvas.isDrawingMode = true;
-        if (mode === 'eraser') {
-            // 지우개 생성
-            const eraser = new fabric.PencilBrush(this.canvas);
-            eraser.width = 30;
-            eraser.color = 'white'; 
-            this.canvas.freeDrawingBrush = eraser;
+    // ✅ [수정 2] 패닝 로직 개선 (그리기 방지)
+    private handlePan() {
+        this.canvas.on('mouse:down', (opt: any) => {
+            const evt = opt.e;
+            // 이동 모드이거나 Alt키를 눌렀을 때
+            if (this.currentMode === 'pan' || evt.altKey) { 
+                this.isPanning = true;
+                this.canvas.selection = false;
+                // ⭐ 핵심: 이동 중에는 그림 그려지는 것을 막아야 함!
+                this.canvas.isDrawingMode = false; 
+                this.lastPosX = evt.clientX;
+                this.lastPosY = evt.clientY;
+            }
+        });
+
+        this.canvas.on('mouse:move', (opt: any) => {
+            if (this.isPanning && opt.e) {
+                const e = opt.e;
+                const vpt = this.canvas.viewportTransform;
+                vpt[4] += e.clientX - this.lastPosX;
+                vpt[5] += e.clientY - this.lastPosY;
+                this.canvas.requestRenderAll();
+                this.lastPosX = e.clientX;
+                this.lastPosY = e.clientY;
+            }
+        });
+
+        this.canvas.on('mouse:up', () => {
+            // 이동이 끝나면 좌표 보정
+            this.canvas.setViewportTransform(this.canvas.viewportTransform);
+            this.isPanning = false;
+
+            // ⭐ 핵심: 이동이 끝나면 원래 모드에 따라 그리기 모드 복구
+            if (this.currentMode === 'pen' || this.currentMode === 'eraser') {
+                this.canvas.isDrawingMode = true;
+            }
+        });
+    }
+
+    public setMode(mode: 'pen' | 'eraser' | 'pan') {
+        this.currentMode = mode;
+
+        if (mode === 'pan') {
+            this.canvas.isDrawingMode = false;
+            this.canvas.defaultCursor = 'grab';
+            this.canvas.hoverCursor = 'grab';
         } else {
-            this.canvas.freeDrawingBrush = this.penBrush;
+            this.canvas.isDrawingMode = true;
+            this.canvas.defaultCursor = 'default';
+            this.canvas.hoverCursor = 'move'; // 펜 모드일 때 커서 모양
+            
+            if (mode === 'eraser') {
+                const eraser = new fabric.PencilBrush(this.canvas);
+                eraser.width = 30;
+                eraser.color = 'white';
+                this.canvas.freeDrawingBrush = eraser;
+            } else {
+                this.canvas.freeDrawingBrush = this.penBrush;
+            }
         }
     }
 
     public clear() {
         this.canvas.clear();
         this.canvas.backgroundColor = 'white';
+        this.canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
         this.canvas.renderAll();
     }
 }
 
-// 앱 실행
+// --- 실행 로직 ---
 const app = new BoardApp();
 
-// 버튼 이벤트 연결
+// HTML 요소 가져오기 (없을 경우를 대비해 ? 옵셔널 체이닝 사용 추천)
 const penBtn = document.getElementById('penBtn') as HTMLButtonElement;
 const eraserBtn = document.getElementById('eraserBtn') as HTMLButtonElement;
+const handBtn = document.getElementById('handBtn') as HTMLButtonElement;
 const clearBtn = document.getElementById('clearBtn') as HTMLButtonElement;
 const recBtn = document.getElementById('recBtn') as HTMLButtonElement;
 
-const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
-const loadBtn = document.getElementById('loadBtn') as HTMLButtonElement;
-
+// 버튼 이벤트 연결
+// 요소가 확실히 존재한다고 가정하고 그대로 둡니다.
 penBtn.onclick = () => { app.setMode('pen'); setActive(penBtn); };
 eraserBtn.onclick = () => { app.setMode('eraser'); setActive(eraserBtn); };
-clearBtn.onclick = () => { if(confirm('모두 지울까요?')) app.clear(); };
-
-saveBtn.onclick = () => {
-    // 캔버스 내용을 JSON 객체로 변환 후 문자열로 직렬화
-    const json = JSON.stringify(app.canvas.toJSON());
-    
-    // 메인 프로세스로 전송
-    ipcRenderer.send('save-file', json);
-};
-
-loadBtn.onclick = () => {
-    // 메인 프로세스에 "파일 열어줘" 요청
-    ipcRenderer.send('load-file');
-};
-
-ipcRenderer.on('file-loaded', async (event: any, jsonString: string) => {
-    // 기존 그림 지우기 (선택 사항)
-    app.canvas.clear();
-    
-    // JSON 데이터를 캔버스에 로드 (Fabric v6+는 비동기 함수입니다)
-    await app.canvas.loadFromJSON(JSON.parse(jsonString));
-    
-    // 렌더링 갱신
-    app.canvas.renderAll();
-    console.log('캔버스 로드 완료!');
-});
-
+handBtn.onclick = () => { app.setMode('pan'); setActive(handBtn); };
+clearBtn.onclick = () => { if(confirm('모두 지우고 위치를 초기화할까요?')) app.clear(); };
 
 let isRecording = false;
 recBtn.onclick = () => {
@@ -150,6 +170,6 @@ recBtn.onclick = () => {
 };
 
 function setActive(btn: HTMLButtonElement) {
-    [penBtn, eraserBtn].forEach(b => b.classList.remove('active'));
+    [penBtn, eraserBtn, handBtn].forEach(b => b?.classList.remove('active'));
     btn.classList.add('active');
 }

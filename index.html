@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Voice Pen Board</title>
+    <title>Pen Board</title>
     <style>
         /* 1. 화면 전체를 쓰도록 설정 */
         html, body {
@@ -14,6 +14,11 @@
             background-color: #f0f0f0;
         }
 
+	#c {
+            display: block; /* 인라인 여백 제거 */
+            width: 100vw;
+            height: 100vh;
+        }
         /* 2. 캔버스를 절대 위치로 화면 가득 채움 */
         .canvas-container {
             position: absolute !important;
@@ -58,10 +63,12 @@
 </head>
 <body>
   <div id="controls">
-    	<button id="saveBtn">💾 저장</button>
+    	
         <button id="penBtn" class="active">✏️ 펜</button>
         <button id="eraserBtn">🧽 지우개</button>
+	<button id="handBtn">🖐️ 이동</button>
         <button id="clearBtn">🗑️ 비우기</button>
+	<button id="saveBtn">💾 저장</button>
         <button id="loadBtn">📂 열기</button>
         <button id="recBtn">🎙️ 녹음</button>
     </div>
